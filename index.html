@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>D.lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --bg-alt: rgba(255, 255, 255, 0.05);
+      --text: #e7ecf7;
+      --muted: #9fb0ca;
+      --accent: #7cf0ff;
+      --glow: 0 0 0 1px rgba(124, 240, 255, 0.25), 0 10px 30px rgba(124, 240, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Roboto Mono', monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text);
+      background: radial-gradient(1200px 600px at 20% -10%, #16304f 0%, #0b1220 60%) fixed, var(--bg);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      transition: background-color 0.3s;
+    }
+    .app-wrap { max-width: 1200px; margin: 0 auto; padding: 24px; }
+    .app-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;}
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: linear-gradient(135deg, #0e2238, transparent); box-shadow: var(--glow); font-weight: 800; color: var(--accent); animation: pulse-glow 3s infinite alternate; }
+    .titles h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: .3px; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 13px; font-family: var(--font-mono); }
+    .header-actions { display: flex; gap: 8px; }
+
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    
+    .panel { background: linear-gradient(to bottom right, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02)); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 16px; padding: 16px; box-shadow: var(--glow); backdrop-filter: blur(10px); transition: transform 0.2s, box-shadow 0.2s; }
+    .panel:hover { transform: translateY(-2px); }
+    .panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; gap: 8px; }
+    .panel h2 { margin: 0; font-size: 16px; letter-spacing: .4px; }
+    .io { width: 100%; min-height: 250px; resize: vertical; padding: 14px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(5, 10, 20, 0.55); color: var(--text); outline: none; line-height: 1.6; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03); font-family: var(--font-mono); transition: border-color 0.2s, box-shadow 0.2s; }
+    .io:focus { border-color: var(--accent); box-shadow: 0 0 8px rgba(124, 240, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.03); }
+    .toolbar { display: flex; align-items: center; margin-top: 10px; gap: 8px; flex-wrap: wrap; }
+    .hint { color: var(--muted); font-size: 12px; font-family: var(--font-mono); }
+    .muted { color: var(--muted); }
+    .stretch { flex: 1; }
+
+    button { appearance: none; border: none; background: #16263b; color: var(--text); padding: 10px 14px; border-radius: 12px; cursor: pointer; transition: .15s box-shadow, .15s transform, .15s background-color; box-shadow: var(--glow); font-family: var(--font-sans); font-weight: 600; }
+    button.primary { background: linear-gradient(135deg, #1b4863, #1a2f57); }
+    button.ghost { background: transparent; border: 1px solid rgba(255, 255, 255, 0.14); }
+    button.sm { padding: 6px 10px; border-radius: 10px; font-size: 13px; }
+    button:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(0,0,0,0.2), var(--glow); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: var(--glow); }
+
+    .switch { position: relative; display: inline-block; width: 54px; height: 28px; margin-right: 8px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #233249; border-radius: 28px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; top: 4px; background: white; border-radius: 50%; transition: .2s; }
+    .switch input:checked+.slider { background: #0f6b7a; }
+    .switch input:checked+.slider:before { transform: translateX(26px); }
+    .mode-label { font-size: 13px; color: var(--muted); font-family: var(--font-mono); }
+    .out-actions { display: flex; gap: 8px; }
+    
+    .analysis-bar { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+    .analysis-bar strong { color: var(--text); font-weight: 500; }
+
+    .app-footer { display: flex; gap: 10px; align-items: center; justify-content: center; margin-top: 24px; color: var(--muted); font-size: 13px; text-align: center; flex-wrap: wrap; }
+    .sep { opacity: .5; }
+
+    /* light theme */
+    .light { --bg: #f6f9ff; --text: #0f1b2d; --muted: #4c5a71; }
+    .light body { background: #eef4ff; }
+    .light .panel { background: linear-gradient(to bottom right, rgba(255,255,255,0.8), rgba(255,255,255,0.5)); border-color: rgba(0,0,0,0.08); }
+    .light .io { background: rgba(255, 255, 255, 0.8); border-color: rgba(0,0,0,0.1); }
+    .light .logo { background: linear-gradient(135deg, #dbe8ff, transparent); }
+
+    @keyframes pulse-glow {
+      from { box-shadow: 0 0 0 1px rgba(124,240,255,0.25), 0 10px 30px rgba(124,240,255,0.12), inset 0 0 0 1px rgba(255,255,255,0.05); }
+      to { box-shadow: 0 0 0 2px rgba(124,240,255,0.5), 0 10px 40px rgba(124,240,255,0.2), inset 0 0 0 1px rgba(255,255,255,0.05); }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+      .grid { grid-template-columns: 1fr; }
+      .app-header { justify-content: center; text-align: center; }
+      .header-actions { justify-content: center; width: 100%; }
+      .panel-head { justify-content: center; }
+      .out-actions { width: 100%; justify-content: space-around; }
+      .toolbar { justify-content: space-between; }
+      .stretch { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-wrap">
+    <header class="app-header">
+      <div class="brand">
+        <div class="logo">⌁</div>
+        <div class="titles">
+          <h1>D.lab</h1>
+          <p class="subtitle">Data Obfuscation Laboratory</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="regenBtn" class="ghost">Regenerate Mapping</button>
+        <button id="themeBtn" class="ghost" title="Toggle theme">☾</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Input</h2>
+          <div class="toggles">
+            <label class="switch">
+              <input id="modeSwitch" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+            <span id="modeLabel" class="mode-label" title="Toggle Encode/Decode">Encode → Cipher</span>
+          </div>
+        </div>
+        <textarea id="inputText" class="io" placeholder="Type or paste here…"></textarea>
+        <div class="toolbar">
+          <button id="clearIn" class="ghost sm">Clear</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Output</h2>
+          <div class="out-actions">
+            <button id="copyBtn" class="primary">Copy</button>
+            <button id="swapBtn" class="ghost">Swap</button>
+          </div>
+        </div>
+        <textarea id="outputText" class="io" placeholder="Cipher output appears here…" readonly></textarea>
+        <div class="toolbar">
+          <div class="toggles">
+            <label class="switch">
+              <input id="morseSwitch" type="checkbox" />
+              <span class="slider"></span>
+            </label>
+            <span class="mode-label">Morse Mode</span>
+          </div>
+          <button id="playMorseBtn" class="ghost sm" disabled>Play Morse</button>
+          <div class="stretch"></div>
+          <div id="analysis" class="analysis-bar"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>© <span id="year"></span> D.lab</span>
+      <span class="sep">•</span>
+      <span class="muted">Mapping rotates per session.</span>
+      <span class="sep">•</span>
+      <span class="muted">Developed by Anonymous.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function() {
+      "use strict";
+
+      // --- SEEDS ---
+      const SEED_ALPHA = ["DOLA", "dola", "DoLa", "DOla", "doLA", "DolA", "dOlA", "dOLa", "DOLa", "DOlA", "doLa", "dolA", "D0LA", "DOL4", "D0lA", "DoL@", "d0La", "D0la!", "-DOLA-", "D•la", "D_oLa", "D*LA", "dO|A", "D<LA>", "D+olA", "DΩLA"];
+      const SEED_NUM = ["N0M", "N1M", "NU2B", "NUM3", "N4mb", "nuM5", "Num6", "N7mB", "NU8B", "n9Mb"];
+      const MORSE_CODE_MAP = { 'A':'.-', 'B':'-...', 'C':'-.-.', 'D':'-..', 'E':'.', 'F':'..-.', 'G':'--.', 'H':'....', 'I':'..', 'J':'.---', 'K':'-.-', 'L':'.-..', 'M':'--', 'N':'-.', 'O':'---', 'P':'.--.', 'Q':'--.-', 'R':'.-.', 'S':'...', 'T':'-', 'U':'..-', 'V':'...-', 'W':'.--', 'X':'-..-', 'Y':'-.--', 'Z':'--..', '1':'.----', '2':'..---', '3':'...--', '4':'....-', '5':'.....', '6':'-....', '7':'--...', '8':'---..', '9':'----.', '0':'-----', ', ':'--..--', '.':'.-.-.-', '?':'..--..', '/':'-..-.', '-':'-....-', '(':'-.--.', ')':'-.--.-' };
+
+      // --- DOM ELEMENTS ---
+      const $ = (sel) => document.querySelector(sel);
+      const inputEl = $('#inputText'), outputEl = $('#outputText');
+      const modeSwitch = $('#modeSwitch'), modeLabel = $('#modeLabel');
+      const morseSwitch = $('#morseSwitch'), playMorseBtn = $('#playMorseBtn');
+      const copyBtn = $('#copyBtn'), swapBtn = $('#swapBtn'), clearInBtn = $('#clearIn');
+      const regenBtn = $('#regenBtn'), themeBtn = $('#themeBtn');
+      const analysisEl = $('#analysis'), yearEl = $('#year');
+
+      let mapping = generateSessionMapping();
+      let tokenSet = buildTokenSet();
+      let lastCipheredText = '';
+
+      // --- CORE FUNCTIONS ---
+      function shuffle(arr) {
+        const a = arr.slice();
+        for (let i = a.length - 1; i > 0; i--) {
+          const r = new Uint32Array(1);
+          crypto.getRandomValues(r);
+          const j = r[0] % (i + 1);
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      }
+
+      function generateSessionMapping() {
+        const alphaSymbols = shuffle(SEED_ALPHA);
+        const numSymbols = shuffle(SEED_NUM);
+        const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const NUMS = "0123456789";
+        const map = {};
+        const rev = {};
+
+        for (let i = 0; i < A.length; i++) {
+          map[A[i]] = alphaSymbols[i];
+          rev[alphaSymbols[i]] = A[i];
+        }
+        for (let i = 0; i < NUMS.length; i++) {
+          map[NUMS[i]] = numSymbols[i];
+          rev[numSymbols[i]] = NUMS[i];
+        }
+        return { map, rev };
+      }
+      
+      function buildTokenSet() {
+          return new Set(Object.values(mapping.map));
+      }
+
+      function encode(text) {
+        // This function now correctly preserves spaces between words.
+        // 1. Split the original text into an array of words based on spaces.
+        const words = text.split(' ');
+        
+        // 2. Go through each word.
+        const encodedWords = words.map(word => {
+            // 3. For each word, go through its characters and encode them.
+            return word.split('').map(ch => {
+                const upperCh = ch.toUpperCase();
+                // If a mapping for the character exists, use it.
+                // Otherwise (like for punctuation), keep the original character.
+                return mapping.map[upperCh] || ch;
+            }).join(''); // 4. Join the encoded characters of a word back together without spaces.
+        });
+        
+        // 5. Join the encoded words back together with a single space between them.
+        return encodedWords.join(' ');
+      }
+
+      function decode(text) {
+        // This function is the reverse of encode and also preserves spaces.
+        const allTokens = mapping.rev;
+        // Sort tokens by longest first to ensure correct matching (e.g., "DOLA" before "DO").
+        const sortedTokenKeys = Object.keys(allTokens).sort((a, b) => b.length - a.length);
+
+        // 1. Split the encoded text into an array of encoded words by spaces.
+        const encodedWords = text.split(' ');
+        
+        const decodedWords = encodedWords.map(encodedWord => {
+            let decoded = '';
+            let i = 0;
+            // 2. Go through each encoded word character by character.
+            while (i < encodedWord.length) {
+                let matched = false;
+                // 3. Try to find the longest possible matching token at the current position.
+                for (const token of sortedTokenKeys) {
+                    if (encodedWord.substring(i, i + token.length) === token) {
+                        decoded += allTokens[token]; // Append the decoded character.
+                        i += token.length; // Move the index past the found token.
+                        matched = true;
+                        break; // Exit the inner loop and continue with the next part of the word.
+                    }
+                }
+                // 4. If no token was found, it must be a literal character (like punctuation).
+                if (!matched) {
+                    decoded += encodedWord[i];
+                    i++;
+                }
+            }
+            return decoded;
+        });
+        
+        // 5. Join the decoded words back together with a single space.
+        return decodedWords.join(' ');
+      }
+      
+      function textToMorse(text) {
+          return text.toUpperCase().split('').map(char => {
+              if (MORSE_CODE_MAP[char]) return MORSE_CODE_MAP[char];
+              if (char === ' ') return '/';
+              return ''; // Ignore unknown chars
+          }).join(' ');
+      }
+
+      // --- UI UPDATE & ANALYSIS ---
+      function update() {
+        const src = inputEl.value;
+        const isDecode = modeSwitch.checked;
+        lastCipheredText = isDecode ? decode(src) : encode(src);
+        
+        const isMorse = morseSwitch.checked;
+        const outputText = isMorse ? textToMorse(lastCipheredText) : lastCipheredText;
+        outputEl.value = outputText;
+        
+        updateAnalysis(lastCipheredText);
+        playMorseBtn.disabled = !isMorse || !outputText.trim();
+      }
+      
+      function updateAnalysis(text) {
+          const chars = text.length;
+          const words = text.trim().split(/\s+/).filter(Boolean).length;
+          const readTime = Math.ceil(words / 200); // Avg reading speed
+          
+          const tokens = text.split(/\s+/).filter(t => tokenSet.has(t)).length;
+          const tokenDensity = words > 0 ? Math.round((tokens / words) * 100) : 0;
+
+          analysisEl.innerHTML = `
+            <span>Chars: <strong>${chars}</strong></span>
+            <span>Words: <strong>${words}</strong></span>
+            <span>Read: <strong>~${readTime} min</strong></span>
+            <span>Density: <strong>${tokenDensity}%</strong></span>
+          `;
+      }
+
+      // --- EVENT LISTENERS ---
+      inputEl.addEventListener('input', update);
+      modeSwitch.addEventListener('change', () => {
+        modeLabel.textContent = modeSwitch.checked ? 'Decode ← Cipher' : 'Encode → Cipher';
+        update();
+      });
+      morseSwitch.addEventListener('change', update);
+
+      copyBtn.addEventListener('click', () => {
+        const textToCopy = outputEl.value;
+        if (!textToCopy) return;
+        const tempTextArea = document.createElement('textarea');
+        tempTextArea.value = textToCopy;
+        tempTextArea.style.position = 'absolute';
+        tempTextArea.style.left = '-9999px';
+        document.body.appendChild(tempTextArea);
+        tempTextArea.select();
+        try {
+          document.execCommand('copy');
+          copyBtn.textContent = 'Copied!';
+        } catch (err) {
+          copyBtn.textContent = 'Failed!';
+        } finally {
+          document.body.removeChild(tempTextArea);
+          setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1200);
+        }
+      });
+
+      swapBtn.addEventListener('click', () => {
+        inputEl.value = lastCipheredText; // Always swap with the non-morse version
+        modeSwitch.checked = !modeSwitch.checked;
+        modeLabel.textContent = modeSwitch.checked ? 'Decode ← Cipher' : 'Encode → Cipher';
+        update();
+      });
+
+      clearInBtn.addEventListener('click', () => { inputEl.value = ''; update(); });
+      
+      regenBtn.addEventListener('click', () => {
+        mapping = generateSessionMapping();
+        tokenSet = buildTokenSet();
+        update();
+      });
+
+      themeBtn.addEventListener('click', () => {
+        document.documentElement.classList.toggle('light');
+        themeBtn.textContent = document.documentElement.classList.contains('light') ? '☀' : '☾';
+      });
+
+      playMorseBtn.addEventListener('click', async () => {
+        if (Tone.context.state !== 'running') {
+            await Tone.start();
+        }
+        const synth = new Tone.Synth().toDestination();
+        const morse = outputEl.value;
+        let time = Tone.now();
+        const dotDuration = 0.1;
+
+        for (const char of morse) {
+            switch (char) {
+                case '.':
+                    synth.triggerAttackRelease("C5", dotDuration, time);
+                    time += dotDuration * 2;
+                    break;
+                case '-':
+                    synth.triggerAttackRelease("C5", dotDuration * 3, time);
+                    time += dotDuration * 4;
+                    break;
+                case ' ':
+                    time += dotDuration * 2; // Gap between letters
+                    break;
+                case '/':
+                    time += dotDuration * 6; // Gap between words
+                    break;
+            }
+        }
+      });
+
+      // --- INIT ---
+      yearEl.textContent = new Date().getFullYear();
+      update();
+    })();
+  </script>
+</body>
+</html>
